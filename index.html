@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ringflug</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     Ringflug - verwunschener Maerchenwald (Fairycore)
+     ============================================================ */
+  :root {
+    --accent:   #9fd86a;  /* Moosgruen */
+    --accent-2: #ffd98a;  /* warmes Gold */
+    --text:     #f3ead0;  /* cremiges Licht */
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0e2014;
+    color: var(--text);
+    font-family: "Nunito", system-ui, -apple-system, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+  }
+
+  #game { position: fixed; inset: 0; display: block; touch-action: none; }
+
+  /* HUD */
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    display: none;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 16px 20px;
+    pointer-events: none;
+    color: #27306b;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 4px rgba(255,255,255,0.6);
+  }
+  #hud.active { display: flex; }
+  .hud-block { font-size: 14px; font-weight: 700; opacity: 0.9; letter-spacing: 0.5px; }
+  .hud-value { font-size: 26px; font-weight: 800; }
+  #hud-right { text-align: right; }
+
+  #combo {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: "Baloo 2", system-ui, sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    color: #ffe4a0;
+    opacity: 0;
+    pointer-events: none;
+    text-shadow: 0 3px 14px rgba(0,0,0,0.6);
+  }
+
+  /* Overlays */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 34%, rgba(46,66,40,0.55), rgba(8,20,12,0.93));
+    backdrop-filter: blur(2px);
+    z-index: 10;
+  }
+  .overlay.hidden { display: none; }
+
+  h1 {
+    font-family: "Baloo 2", system-ui, sans-serif;
+    font-size: clamp(38px, 10vw, 64px);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    background: linear-gradient(100deg, #ffe7a3, #bfe88a, #9fd86a);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 10px rgba(255,220,140,0.3));
+  }
+  h2 { font-family: "Baloo 2", system-ui, sans-serif; }
+  .subtitle { opacity: 0.88; margin-bottom: 28px; font-size: 15px; max-width: 420px; line-height: 1.5; font-weight: 600; }
+
+  .btn {
+    pointer-events: auto;
+    display: block;
+    width: 280px;
+    max-width: 80vw;
+    margin: 8px auto;
+    padding: 15px 20px;
+    border: none;
+    border-radius: 999px;
+    font-family: "Baloo 2", system-ui, sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1b2d14;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, #b6e487, #8fd06a); box-shadow: 0 8px 22px rgba(120,190,90,0.4); }
+  .btn-secondary { background: linear-gradient(135deg, #ffe09a, #ffcf6e); box-shadow: 0 8px 22px rgba(255,200,110,0.4); }
+
+  .mode-desc { font-size: 13px; opacity: 0.75; margin: -2px auto 14px; max-width: 300px; font-weight: 600; }
+
+  .best { margin-top: 20px; font-size: 14px; opacity: 0.9; line-height: 1.7; font-weight: 700; }
+  .best b { color: #ffdf97; }
+
+  .hint { margin-top: 26px; font-size: 12px; opacity: 0.6; max-width: 360px; line-height: 1.5; font-weight: 600; }
+
+  .result-score { font-family: "Baloo 2", system-ui, sans-serif; font-size: clamp(46px, 12vw, 74px); font-weight: 800; color: #ffe4a0; margin: 8px 0; }
+  .result-label { font-size: 15px; opacity: 0.85; margin-bottom: 20px; font-weight: 600; }
+  .new-record { color: #bfe88a; font-weight: 800; margin-bottom: 14px; animation: pulse 1s infinite; font-family: "Baloo 2", sans-serif; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="hud-left" class="hud-block">
+    <div id="hud-left-label">PUNKTE</div>
+    <div id="hud-left-value" class="hud-value">0</div>
+  </div>
+  <div id="hud-right" class="hud-block">
+    <div id="hud-right-label">LEBEN</div>
+    <div id="hud-right-value" class="hud-value">♥♥♥</div>
+  </div>
+</div>
+<div id="combo"></div>
+
+<div id="menu" class="overlay">
+  <h1>Ringflug</h1>
+  <p class="subtitle">Flieg als kleines Irrlicht durch die leuchtenden Waldportale, die auf dich zukommen.</p>
+
+  <button class="btn btn-primary" data-mode="survival">Durchhalten</button>
+  <p class="mode-desc">Flieg so lange wie möglich. Drei Leben, es wird sanft schneller.</p>
+
+  <button class="btn btn-secondary" data-mode="timeattack">Zeitdruck</button>
+  <p class="mode-desc">Sammle in 60 Sekunden so viele Portale wie möglich.</p>
+
+  <div class="best">
+    Bester Flug: <b id="best-survival">0.0 s</b><br>
+    Beste Jagd: <b id="best-timeattack">0 Ringe</b>
+  </div>
+
+  <p class="hint" id="control-hint"></p>
+</div>
+
+<div id="gameover" class="overlay hidden">
+  <h2 style="font-size:28px; opacity:0.85;">Flug beendet</h2>
+  <div id="new-record" class="new-record" style="display:none;">Neuer Rekord!</div>
+  <div id="result-score" class="result-score">0</div>
+  <div id="result-label" class="result-label">Punkte</div>
+  <button class="btn btn-primary" id="retry">Nochmal</button>
+  <button class="btn btn-secondary" id="to-menu">Zum Menü</button>
+</div>
+
+<script>
+/* ============================================================
+   Ringflug - Spiellogik
+   Modell: Jedes Portal erscheint klein an seiner Zielstelle und waechst
+   gleichmaessig auf dich zu. Du bewegst dein Irrlicht frei ueber den
+   Bildschirm und bist im Portal, wenn es voll ist.
+   Steuerung: Handy-Neigung (DeviceOrientation) oder Maus/Finger.
+   Modi: "survival" (Durchhalten) und "timeattack" (Zeitdruck).
+   ============================================================ */
+
+const PI = Math.PI;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, cx = 0, cy = 0, dpr = 1;
+let marginX = 0, marginY = 0, ringMaxR = 0;
+
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx = W / 2; cy = H / 2;
+  marginX = W * 0.42; marginY = H * 0.40;
+  ringMaxR = Math.min(W, H) * 0.12;
+}
+window.addEventListener('resize', resize);
+resize();
+
+const TILT_RANGE = 30;
+const State = { MENU: 'menu', COUNTDOWN: 'countdown', PLAYING: 'playing', OVER: 'over' };
+let state = State.MENU;
+let mode = 'survival';
+
+let rings = [], particles = [], pops = [], motes = [], fireflies = [], clouds = [], trail = [];
+let player = { nx: 0, ny: 0, tnx: 0, tny: 0 };
+let score = 0, hits = 0, lives = 3, combo = 0;
+let elapsed = 0, timeLeft = 60, spawnTimer = 0, countdown = 0;
+let dim = 0, comboFade = 0, time = 0, trailTimer = 0, ringCount = 0;
+
+let useTilt = false, neutralBeta = null, neutralGamma = null;
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+function loadBest(k) { try { return parseFloat(localStorage.getItem(k)) || 0; } catch (e) { return 0; } }
+function saveBest(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+let bestSurvival = loadBest('ringflug_survival');
+let bestTimeattack = loadBest('ringflug_timeattack');
+
+// ---- Eingabe ----
+function onOrientation(e) {
+  if (e.beta === null || e.gamma === null) return;
+  useTilt = true;
+  if (neutralBeta === null) { neutralBeta = e.beta; neutralGamma = e.gamma; }
+  player.tnx = clamp((e.gamma - neutralGamma) / TILT_RANGE, -1, 1);
+  player.tny = clamp((e.beta - neutralBeta) / TILT_RANGE, -1, 1);
+}
+async function requestTilt() {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    try { if (await DeviceOrientationEvent.requestPermission() === 'granted') enableTilt(); } catch (e) {}
+  } else if (window.DeviceOrientationEvent) { enableTilt(); }
+}
+function enableTilt() { neutralBeta = null; neutralGamma = null; window.addEventListener('deviceorientation', onOrientation); }
+
+function onPointer(e) {
+  if (useTilt) return;
+  const r = canvas.getBoundingClientRect();
+  player.tnx = clamp((e.clientX - r.left - r.width / 2) / marginX, -1, 1);
+  player.tny = clamp((e.clientY - r.top - r.height / 2) / marginY, -1, 1);
+}
+canvas.addEventListener('pointermove', onPointer);
+canvas.addEventListener('pointerdown', onPointer);
+canvas.addEventListener('click', () => { if (useTilt) { neutralBeta = null; neutralGamma = null; } });
+
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.key] = true; });
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// ============================================================
+//   Ablauf
+// ============================================================
+function startGame(m) {
+  mode = m;
+  rings = []; particles = []; pops = []; trail = []; ringCount = 0;
+  player = { nx: 0, ny: 0, tnx: 0, tny: 0 };
+  score = 0; hits = 0; lives = 3; combo = 0;
+  elapsed = 0; timeLeft = 60; spawnTimer = 0; countdown = 3; dim = 0;
+  state = State.COUNTDOWN;
+  menu.classList.add('hidden'); gameover.classList.add('hidden'); hud.classList.add('active');
+}
+
+// Bild-Portale: deine gezeichneten Ringe (mint + gruen umgefaerbt)
+const ringImg = { mint: new Image(), green: new Image() };
+ringImg.mint.src = 'ring-mint.png';
+ringImg.green.src = 'ring-green.png';
+
+function spawnRing() {
+  const hue = (ringCount % 2 === 0) ? 'mint' : 'green';   // Farben abwechselnd
+  const sizes = [0.72, 0.95, 1.12];                       // mal kleiner, mal groesser
+  const sizeMul = sizes[Math.floor(Math.random() * sizes.length)];
+  ringCount++;
+  rings.push({
+    nx: (Math.random() * 2 - 1) * 0.9, ny: (Math.random() * 2 - 1) * 0.9,
+    p: 0, scored: false, hue, sizeMul,
+    rot: Math.random() * PI * 2,                                      // Startdrehung
+    rotV: (Math.random() < 0.5 ? -1 : 1) * (0.1 + Math.random() * 0.2) // sanftes Drehen
+  });
+}
+
+function currentRate() { return mode === 'survival' ? 0.34 + elapsed * 0.005 : 0.4; }
+function currentSpawnInterval() { return mode === 'survival' ? Math.max(0.8, 1.5 - elapsed * 0.012) : 1.3; }
+
+function resolveRing(ring) {
+  const dx = (ring.nx - player.nx) * marginX, dy = (ring.ny - player.ny) * marginY;
+  if (Math.hypot(dx, dy) <= ringMaxR * ring.sizeMul) {
+    combo++; hits++;
+    score = (mode === 'survival') ? elapsed : hits;
+    spawnBurst(ring, true);
+    if (combo >= 2) { comboEl.textContent = combo + 'x'; comboFade = 0.8; }
+  } else {
+    combo = 0;
+    spawnBurst(ring, false);
+    dim = 0.3;
+    if (mode === 'survival') { lives--; if (lives <= 0) endGame(); }
+  }
+}
+
+function endGame() {
+  state = State.OVER; hud.classList.remove('active');
+  let fin, label, rec = false;
+  if (mode === 'survival') {
+    fin = elapsed.toFixed(1) + ' s'; label = 'durchgehalten';
+    if (elapsed > bestSurvival) { bestSurvival = elapsed; saveBest('ringflug_survival', elapsed); rec = true; }
+  } else {
+    fin = hits; label = hits === 1 ? 'Portal getroffen' : 'Portale getroffen';
+    if (hits > bestTimeattack) { bestTimeattack = hits; saveBest('ringflug_timeattack', hits); rec = true; }
+  }
+  document.getElementById('result-score').textContent = fin;
+  document.getElementById('result-label').textContent = label;
+  document.getElementById('new-record').style.display = rec ? 'block' : 'none';
+  updateBestDisplay();
+  gameover.classList.remove('hidden');
+}
+
+// ============================================================
+//   Effekte
+// ============================================================
+function spawnBurst(ring, success) {
+  const sx = cx + ring.nx * marginX, sy = cy + ring.ny * marginY;
+  if (success) {
+    pops.push({ x: sx, y: sy, life: 0.55, max: 0.55 });
+    const cols = ['150,240,220', '200,255,240', '255,236,170'];
+    for (let i = 0; i < 18; i++) {
+      const a = Math.random() * PI * 2, sp = 80 + Math.random() * 200;
+      particles.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+        life: 0.8, max: 0.8, color: cols[i % cols.length], star: Math.random() < 0.5, grav: 70 });
+    }
+  } else {
+    for (let i = 0; i < 8; i++) {
+      const a = Math.random() * PI * 2, sp = 40 + Math.random() * 70;
+      particles.push({ x: sx, y: sy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0.5, max: 0.5, color: '150,170,130', star: false, grav: 20 });
+    }
+  }
+}
+const comboEl = document.getElementById('combo');
+
+// ============================================================
+//   Hintergrund
+// ============================================================
+function initMotes() {
+  motes = [];
+  for (let i = 0; i < 50; i++) motes.push({ nx: Math.random() * 2 - 1, ny: Math.random() * 2 - 1, p: Math.random() });
+}
+function initFireflies() {
+  fireflies = [];
+  for (let i = 0; i < 16; i++) {
+    fireflies.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 14,
+      vy: (Math.random() - 0.5) * 14, ph: Math.random() * PI * 2 });
+  }
+}
+function initClouds() {
+  clouds = [];
+  for (let i = 0; i < 7; i++) clouds.push({ x: Math.random() * W, y: Math.random() * H * 0.6, s: 0.6 + Math.random() * 0.9, v: 5 + Math.random() * 12 });
+}
+function drawCloud(c) {
+  ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.shadowColor = 'rgba(255,255,255,0.5)'; ctx.shadowBlur = 20;
+  const blobs = [[0, 0, 26], [26, 6, 20], [-26, 6, 20], [10, -10, 18], [-12, -8, 16]];
+  for (const b of blobs) { ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, PI * 2); ctx.fill(); }
+  ctx.restore(); ctx.shadowBlur = 0;
+}
+initMotes(); initFireflies(); initClouds();
+
+function drawBackground() {
+  // heller Himmel in deinem Blauton
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#7f98e6');
+  g.addColorStop(0.5, '#6681dd');
+  g.addColorStop(1, '#5070cf');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+
+// Weiche Lichtstrahlen von oben, die langsam wandern
+function drawGodRays() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const originX = cx + Math.sin(time * 0.15) * W * 0.1;
+  for (let i = 0; i < 5; i++) {
+    const baseA = -PI / 2 + (i - 2) * 0.22 + Math.sin(time * 0.1 + i) * 0.02;
+    const spread = 0.055;
+    const len = Math.max(W, H) * 1.1;
+    const x1 = originX + Math.cos(baseA - spread) * len;
+    const y1 = (-H * 0.1) + Math.sin(baseA - spread) * len;
+    const x2 = originX + Math.cos(baseA + spread) * len;
+    const y2 = (-H * 0.1) + Math.sin(baseA + spread) * len;
+    const grad = ctx.createLinearGradient(originX, -H * 0.1, originX, H * 0.9);
+    grad.addColorStop(0, 'rgba(255,245,200,0.10)');
+    grad.addColorStop(1, 'rgba(255,245,200,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(originX, -H * 0.1);
+    ctx.lineTo(x1, y1); ctx.lineTo(x2, y2);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Dunkles Blattwerk rahmt den Bildschirm ein (ueberhaengende Zweige)
+function drawFoliage() {
+  ctx.fillStyle = 'rgba(9,22,13,0.92)';
+  const clusters = [
+    [0, 0, 1.3], [W, 0, 1.3], [W * 0.5, -10, 1.1],
+    [0, H, 1.1], [W, H, 1.1]
+  ];
+  for (const c of clusters) {
+    ctx.save(); ctx.translate(c[0], c[1]); ctx.scale(c[2], c[2]);
+    const blobs = [[0, 0, 95], [70, 30, 70], [-60, 40, 65], [40, 80, 55], [-40, 90, 50], [100, 90, 45]];
+    for (const b of blobs) { ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, PI * 2); ctx.fill(); }
+    ctx.restore();
+  }
+}
+
+function drawMotes() {
+  for (const d of motes) {
+    const f = d.p;
+    const sx = cx + d.nx * marginX * 1.7 * f;
+    const sy = cy + d.ny * marginY * 1.7 * f;
+    const r = Math.max(0.5, 2.3 * f);
+    ctx.globalAlpha = Math.min(1, f) * 0.45;
+    ctx.fillStyle = 'rgba(255,240,180,1)';
+    ctx.beginPath(); ctx.arc(sx, sy, r, 0, PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Umherschwebende Gluehwuermchen (Atmosphaere)
+function drawFireflies() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const f of fireflies) {
+    const tw = 0.5 + 0.5 * Math.sin(f.ph);
+    const r = 2 + tw * 1.5;
+    const gr = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 4);
+    gr.addColorStop(0, `rgba(255,236,150,${0.7 * tw + 0.2})`);
+    gr.addColorStop(1, 'rgba(255,236,150,0)');
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(f.x, f.y, r * 4, 0, PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Ein Portal: dein gezeichneter Ring, der auf dich zu waechst
+function drawRing(ring) {
+  const f = ring.p;
+  const img = ringImg[ring.hue];
+  const sx = cx + ring.nx * marginX, sy = cy + ring.ny * marginY;
+  const r = ringMaxR * ring.sizeMul * (0.1 + 0.9 * f);
+  const size = r * 2.1;   // so passt der sichtbare Ringradius zur Fangzone
+  if (size < 2 || !img.complete || !img.naturalWidth) return;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.rotate(ring.rot + time * ring.rotV);
+  ctx.globalAlpha = Math.min(1, 0.35 + f * 0.8);
+  ctx.shadowColor = ring.hue === 'green' ? 'rgba(90,220,110,0.6)' : 'rgba(130,240,230,0.7)';
+  ctx.shadowBlur = Math.min(1, f) * 14;
+  ctx.drawImage(img, -size / 2, -size / 2, size, size);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+// Der Spieler: ein kleiner Papierflieger
+function drawPlayer() {
+  const sx = cx + player.nx * marginX, sy = cy + player.ny * marginY;
+  const bank = clamp((player.tnx - player.nx) * 1.4, -0.4, 0.4); // neigt sich beim Lenken
+
+  ctx.save();
+  ctx.translate(sx, sy); ctx.rotate(bank); ctx.scale(1.25, 1.25);
+
+  // weicher Schatten unter dem Flieger
+  ctx.shadowColor = 'rgba(40,60,120,0.3)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  // linke Tragflaeche (hell)
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(-14, 13); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // rechte Tragflaeche (Schattenseite)
+  ctx.fillStyle = '#d6deec';
+  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(14, 13); ctx.lineTo(0, 7); ctx.closePath(); ctx.fill();
+  // Mittelfalz
+  ctx.strokeStyle = 'rgba(110,125,160,0.85)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(0, 9); ctx.stroke();
+  // Aussenkontur
+  ctx.strokeStyle = 'rgba(110,125,160,0.55)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(-14, 13); ctx.lineTo(0, 7); ctx.lineTo(14, 13); ctx.closePath(); ctx.stroke();
+  ctx.restore();
+}
+
+function drawTrail() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const t of trail) {
+    const a = t.life / t.max;
+    ctx.fillStyle = `rgba(255,236,160,${a * 0.5})`;
+    ctx.beginPath(); ctx.arc(t.x, t.y, 3 * a + 1, 0, PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawPops() {
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of pops) {
+    const t = 1 - p.life / p.max;
+    const r = ringMaxR * (0.6 + t * 1.4);
+    ctx.globalAlpha = (1 - t) * 0.8;
+    ctx.strokeStyle = 'rgba(170,245,225,1)';
+    ctx.lineWidth = 3 * (1 - t) + 1;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, PI * 2); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawParticles() {
+  for (const pt of particles) {
+    const a = pt.life / pt.max;
+    ctx.fillStyle = `rgba(${pt.color},${a})`;
+    if (pt.star) drawStar(pt.x, pt.y, 3 * a + 1.5);
+    else { ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.5 * a + 1, 0, PI * 2); ctx.fill(); }
+  }
+}
+function drawStar(x, y, s) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * PI * 2;
+    ctx.lineTo(Math.cos(a) * s, Math.sin(a) * s);
+    ctx.lineTo(Math.cos(a + PI / 4) * s * 0.4, Math.sin(a + PI / 4) * s * 0.4);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// ============================================================
+//   Schleife
+// ============================================================
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now; time += dt;
+  update(dt); render();
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  if (!useTilt) {
+    const s = dt * 2.5;
+    if (keys['ArrowLeft']) player.tnx = clamp(player.tnx - s, -1, 1);
+    if (keys['ArrowRight']) player.tnx = clamp(player.tnx + s, -1, 1);
+    if (keys['ArrowUp']) player.tny = clamp(player.tny - s, -1, 1);
+    if (keys['ArrowDown']) player.tny = clamp(player.tny + s, -1, 1);
+  }
+  const k = Math.min(1, dt * 12);
+  player.nx += (player.tnx - player.nx) * k;
+  player.ny += (player.tny - player.ny) * k;
+
+  for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vx *= 0.94; pt.vy = pt.vy * 0.94 + pt.grav * dt; pt.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  for (const p of pops) p.life -= dt;
+  pops = pops.filter(p => p.life > 0);
+
+  if (comboFade > 0) comboFade -= dt;
+  if (dim > 0) dim -= dt * 1.2;
+
+  if (state === State.COUNTDOWN) {
+    countdown -= dt;
+    if (countdown <= 0) { state = State.PLAYING; last = performance.now(); }
+    return;
+  }
+  if (state !== State.PLAYING) return;
+
+  elapsed += dt;
+  if (mode === 'survival') score = elapsed;
+  if (mode === 'timeattack') { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; endGame(); return; } }
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) { spawnRing(); spawnTimer = currentSpawnInterval(); }
+
+  const rate = currentRate() * dt;
+  for (const ring of rings) {
+    ring.p += rate;
+    if (!ring.scored && ring.p >= 1) { ring.scored = true; resolveRing(ring); }
+  }
+  rings = rings.filter(r => r.p < 1.15);
+
+  updateHud();
+}
+
+function render() {
+  drawBackground();
+
+  rings.sort((a, b) => a.p - b.p);
+  for (const ring of rings) drawRing(ring);
+  ctx.shadowBlur = 0;
+
+  drawPops();
+  drawParticles();
+  if (state === State.PLAYING || state === State.COUNTDOWN) drawPlayer();
+
+  if (dim > 0) { ctx.fillStyle = `rgba(70,95,175,${Math.max(0, dim) * 0.45})`; ctx.fillRect(0, 0, W, H); }
+
+  if (state === State.COUNTDOWN) {
+    ctx.fillStyle = 'rgba(255,244,210,0.95)';
+    ctx.font = "800 90px 'Baloo 2', system-ui, sans-serif";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 12;
+    const n = Math.ceil(countdown);
+    ctx.fillText(n > 0 ? n : 'Los!', cx, cy - 70);
+    ctx.shadowBlur = 0;
+  }
+
+  comboEl.style.opacity = comboFade > 0 ? Math.min(1, comboFade * 2) : 0;
+}
+
+function updateHud() {
+  if (mode === 'survival') {
+    hudLeftLabel.textContent = 'ZEIT'; hudLeftValue.textContent = elapsed.toFixed(1) + ' s';
+    hudRightLabel.textContent = 'LEBEN'; hudRightValue.textContent = '♥'.repeat(Math.max(0, lives)) || '–';
+  } else {
+    hudLeftLabel.textContent = 'PORTALE'; hudLeftValue.textContent = hits;
+    hudRightLabel.textContent = 'ZEIT'; hudRightValue.textContent = Math.ceil(timeLeft) + ' s';
+  }
+}
+
+// ============================================================
+//   Menue
+// ============================================================
+const menu = document.getElementById('menu');
+const gameover = document.getElementById('gameover');
+const hud = document.getElementById('hud');
+const hudLeftLabel = document.getElementById('hud-left-label');
+const hudLeftValue = document.getElementById('hud-left-value');
+const hudRightLabel = document.getElementById('hud-right-label');
+const hudRightValue = document.getElementById('hud-right-value');
+
+function updateBestDisplay() {
+  document.getElementById('best-survival').textContent = bestSurvival.toFixed(1) + ' s';
+  document.getElementById('best-timeattack').textContent = bestTimeattack + ' Ringe';
+}
+updateBestDisplay();
+
+document.getElementById('control-hint').textContent = (typeof DeviceOrientationEvent !== 'undefined')
+  ? 'Auf dem Handy mit Neigung, sonst mit Maus oder Finger. Tippen kalibriert die Neigung neu.'
+  : 'Steuerung mit der Maus oder den Pfeiltasten.';
+
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.addEventListener('click', async () => { await requestTilt(); startGame(btn.dataset.mode); });
+});
+document.getElementById('retry').addEventListener('click', () => startGame(mode));
+document.getElementById('to-menu').addEventListener('click', () => {
+  state = State.MENU; gameover.classList.add('hidden'); menu.classList.remove('hidden');
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
