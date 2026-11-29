@@ -448,14 +448,26 @@ function drawRing(ring) {
   const f = ring.p;
   const img = ringImg[ring.hue];
   const sx = cx + ring.nx * marginX, sy = cy + ring.ny * marginY;
-  const r = ringMaxR * ring.sizeMul * (0.1 + 0.9 * f);
+
+  // erst gleichmaessig heran, dann schnell an dir vorbei und ausblendend,
+  // damit es aussieht, als wuerdest du wirklich hindurchfliegen
+  let scale, alpha;
+  if (f <= 1) {
+    scale = 0.1 + 0.9 * f;
+    alpha = Math.min(1, 0.35 + f * 0.8);
+  } else {
+    const e = f - 1;
+    scale = 1 + e * 5;
+    alpha = Math.max(0, 1 - e / 0.8);
+  }
+  const r = ringMaxR * ring.sizeMul * scale;
   const size = r * 2.1;   // so passt der sichtbare Ringradius zur Fangzone
-  if (size < 2 || !img.complete || !img.naturalWidth) return;
+  if (size < 2 || alpha <= 0 || !img.complete || !img.naturalWidth) return;
 
   ctx.save();
   ctx.translate(sx, sy);
   ctx.rotate(ring.rot + time * ring.rotV);
-  ctx.globalAlpha = Math.min(1, 0.35 + f * 0.8);
+  ctx.globalAlpha = alpha;
   ctx.shadowColor = ring.hue === 'green' ? 'rgba(90,220,110,0.6)' : 'rgba(130,240,230,0.7)';
   ctx.shadowBlur = Math.min(1, f) * 14;
   ctx.drawImage(img, -size / 2, -size / 2, size, size);
@@ -579,12 +591,12 @@ function update(dt) {
   spawnTimer -= dt;
   if (spawnTimer <= 0) { spawnRing(); spawnTimer = currentSpawnInterval(); }
 
-  const rate = currentRate() * dt;
   for (const ring of rings) {
-    ring.p += rate;
+    // bis zur vorderen Ebene normales Tempo, danach schnell an dir vorbei
+    ring.p += (ring.p < 1 ? currentRate() : 3.0) * dt;
     if (!ring.scored && ring.p >= 1) { ring.scored = true; resolveRing(ring); }
   }
-  rings = rings.filter(r => r.p < 1.15);
+  rings = rings.filter(r => r.p < 1.8);
 
   updateHud();
 }
