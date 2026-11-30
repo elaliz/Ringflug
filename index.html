@@ -450,11 +450,12 @@ function drawRing(ring) {
   const R = ring.R || 0;
   const size = R * 2.1;   // Bildbreite aus dem Aussenradius
   const catchR = ringMaxR * ring.sizeMul;
-  const edgeR = Math.min(sx, W - sx, sy, H - sy);
 
-  // Deckkraft: beim Heranwachsen einblenden, nach dem Rand ausblenden
+  // Deckkraft: beim Heranwachsen einblenden, erst ganz am Ende ausblenden
+  const diag = Math.hypot(W, H);
   let alpha = Math.min(1, 0.4 + (R / catchR) * 0.6);
-  if (R > edgeR) alpha *= Math.max(0, 1 - (R - edgeR) / (edgeR * 0.9 + 1));
+  const fadeStart = diag * 0.55, fadeEnd = diag * 0.95;
+  if (R > fadeStart) alpha *= Math.max(0, 1 - (R - fadeStart) / (fadeEnd - fadeStart));
   if (size < 2 || alpha <= 0 || !img.complete || !img.naturalWidth) return;
 
   ctx.save();
@@ -594,7 +595,7 @@ function update(dt) {
       ring.p += currentRate() * dt;                   // gleichmaessig heranwachsen
       ring.R = catchR * (0.1 + 0.9 * Math.min(ring.p, 1));
     } else {
-      ring.R *= (1 + 4.5 * dt);                        // immer groesser, an dir vorbei
+      ring.R *= (1 + 7 * dt);                           // immer groesser, an dir vorbei
     }
     // Auswertung erst, wenn der Ring den Bildschirmrand beruehrt
     if (!ring.scored && ring.R >= edgeR) {
@@ -603,7 +604,7 @@ function update(dt) {
       resolveRing(ring, inside);
     }
   }
-  rings = rings.filter(r => r.R < diag * 1.1);
+  rings = rings.filter(r => r.R < diag * 1.0);
 
   updateHud();
 }
