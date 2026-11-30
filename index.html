@@ -193,13 +193,13 @@ function resize() {
   canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx = W / 2; cy = H / 2;
-  marginX = W * 0.42; marginY = H * 0.40;
+  marginX = W * 0.48; marginY = H * 0.46;
   ringMaxR = Math.min(W, H) * 0.28;
 }
 window.addEventListener('resize', resize);
 resize();
 
-const TILT_RANGE = 30;
+const TILT_RANGE = 20;
 const State = { MENU: 'menu', COUNTDOWN: 'countdown', PLAYING: 'playing', OVER: 'over' };
 let state = State.MENU;
 let mode = 'survival';
@@ -600,10 +600,12 @@ function update(dt) {
     ring.d -= currentRate() * dt;
     if (ring.d < 0.012) ring.d = 0.012;
     ring.R = (ringMaxR * ring.sizeMul * 0.25) / ring.d;
-    // Auswertung erst, wenn der Ring den weitesten Rand erreicht (also sehr gross ist)
-    if (!ring.scored && ring.R >= farR) {
+    // Entscheidung, wenn der Ring mittelgross ist: du musst recht zentriert sein.
+    // Der Ring waechst danach weiter, nur noch fuer den Durchflug-Effekt.
+    const decR = Math.min(farR, ringMaxR * ring.sizeMul * 1.4);
+    if (!ring.scored && ring.R >= decR) {
       ring.scored = true;
-      const inside = Math.hypot(sx - px, sy - py) <= ring.R * 0.8;
+      const inside = Math.hypot(sx - px, sy - py) <= decR * 0.55;
       resolveRing(ring, inside);
     }
   }
