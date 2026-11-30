@@ -194,7 +194,7 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx = W / 2; cy = H / 2;
   marginX = W * 0.42; marginY = H * 0.40;
-  ringMaxR = Math.min(W, H) * 0.12;
+  ringMaxR = Math.min(W, H) * 0.2;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -595,7 +595,7 @@ function update(dt) {
       ring.p += currentRate() * dt;                   // gleichmaessig heranwachsen
       ring.R = catchR * (0.1 + 0.9 * Math.min(ring.p, 1));
     } else {
-      ring.R *= (1 + 7 * dt);                           // immer groesser, an dir vorbei
+      ring.R *= (1 + 3.5 * dt);                         // immer groesser, an dir vorbei
     }
     // Auswertung erst, wenn der Ring den Bildschirmrand beruehrt
     if (!ring.scored && ring.R >= edgeR) {
