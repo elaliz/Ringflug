@@ -224,8 +224,13 @@ function onOrientation(e) {
   if (e.beta === null || e.gamma === null) return;
   useTilt = true;
   if (neutralBeta === null) { neutralBeta = e.beta; neutralGamma = e.gamma; }
-  player.tnx = clamp((e.gamma - neutralGamma) / TILT_RANGE, -1, 1);
-  player.tny = clamp((e.beta - neutralBeta) / TILT_RANGE, -1, 1);
+  let dg = e.gamma - neutralGamma;   // links/rechts
+  let db = e.beta - neutralBeta;     // vor/zurueck
+  const dz = 2;                      // kleine Totzone gegen Zittern
+  dg = Math.abs(dg) < dz ? 0 : dg - Math.sign(dg) * dz;
+  db = Math.abs(db) < dz ? 0 : db - Math.sign(db) * dz;
+  player.tnx = clamp(dg / TILT_RANGE, -1, 1);
+  player.tny = clamp(db / TILT_RANGE, -1, 1);
 }
 async function requestTilt() {
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
@@ -255,6 +260,7 @@ function startGame(m) {
   mode = m;
   rings = []; particles = []; pops = []; trail = []; ringCount = 0;
   player = { nx: 0, ny: 0, tnx: 0, tny: 0 };
+  neutralBeta = null; neutralGamma = null;   // Nullstellung neu auf aktuelle Haltung setzen
   score = 0; hits = 0; lives = 3; combo = 0;
   elapsed = 0; timeLeft = 60; spawnTimer = 0; countdown = 3; dim = 0;
   state = State.COUNTDOWN;
