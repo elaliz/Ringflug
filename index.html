@@ -589,7 +589,7 @@ function update(dt) {
   const px = cx + player.nx * marginX, py = cy + player.ny * marginY;
   for (const ring of rings) {
     const sx = cx + ring.nx * marginX, sy = cy + ring.ny * marginY;
-    const edgeR = Math.min(sx, W - sx, sy, H - sy);   // Abstand zum naechsten Bildschirmrand
+    const edgeR = Math.max(sx, W - sx, sy, H - sy);   // Abstand zum weitesten Bildschirmrand
     const catchR = ringMaxR * ring.sizeMul;
     if (ring.p < 1) {
       ring.p += currentRate() * dt;                   // gleichmaessig heranwachsen
