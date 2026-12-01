@@ -410,11 +410,13 @@ function updateHud() {
     hudLeftValue.textContent = elapsed.toFixed(1) + ' s';
     hudRightLabel.textContent = 'LEBEN';
     hudRightValue.textContent = '♥'.repeat(Math.max(0, lives)) || '–';
+    hudRightValue.style.color = '#e5384e';   // Herzen rot
   } else {
     hudLeftLabel.textContent = 'RINGE';
     hudLeftValue.textContent = hits;
     hudRightLabel.textContent = 'ZEIT';
     hudRightValue.textContent = Math.ceil(timeLeft) + ' s';
+    hudRightValue.style.color = '';          // Zeit in Standardfarbe
   }
 }
 
