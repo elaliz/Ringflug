@@ -33,13 +33,16 @@
     </div>
   </div>
 
+  <!-- Muenzzaehler oben in der Mitte -->
+  <div id="hud-coins" class="hud-coins">0</div>
+
   <!-- Combo-Anzeige, blitzt kurz in der Mitte auf -->
   <div id="combo"></div>
 
   <!-- Startmenue -->
   <div id="menu" class="overlay">
     <h1>Ringflug</h1>
-    <p class="subtitle">Flieg als Papierflieger durch die Ringe, die auf dich zukommen.</p>
+    <p class="subtitle">Flieg durch die Ringe, sammle M&uuml;nzen und weiche den Hindernissen aus.</p>
 
     <button class="btn btn-primary" data-mode="survival">Durchhalten</button>
     <p class="mode-desc">Flieg so lange wie m&ouml;glich. Drei Leben, es wird sanft schneller.</p>
@@ -47,12 +50,24 @@
     <button class="btn btn-secondary" data-mode="timeattack">Zeitdruck</button>
     <p class="mode-desc">Sammle in 60 Sekunden so viele Ringe wie m&ouml;glich.</p>
 
+    <button class="btn btn-ghost" id="open-shop">Charaktere</button>
+
+    <div class="coins-menu">M&uuml;nzen: <b id="menu-coins">0</b></div>
+
     <div class="best">
       Bester Flug: <b id="best-survival">0.0 s</b><br>
       Beste Jagd: <b id="best-timeattack">0 Ringe</b>
     </div>
 
     <p class="hint" id="control-hint"></p>
+  </div>
+
+  <!-- Shop: Figuren mit M&uuml;nzen freischalten -->
+  <div id="shop" class="overlay hidden">
+    <h2 style="font-size:30px;">Charaktere</h2>
+    <div class="coins-menu">Deine M&uuml;nzen: <b id="shop-coins">0</b></div>
+    <div id="shop-grid" class="shop-grid"></div>
+    <button class="btn btn-secondary" id="close-shop">Zur&uuml;ck</button>
   </div>
 
   <!-- Game-Over-Bildschirm -->

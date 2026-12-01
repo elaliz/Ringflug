@@ -168,3 +168,98 @@ h2 { font-family: "Baloo 2", system-ui, sans-serif; }
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.55; }
 }
+
+/* ============================================================
+   Muenzen (HUD und Menue)
+   ============================================================ */
+.hud-coins {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 800;
+  font-size: 20px;
+  color: #ffdf97;
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+/* kleiner goldener Muenz-Punkt vor der Zahl */
+.hud-coins::before {
+  content: '';
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-right: 7px;
+  vertical-align: -2px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffe79a, #f3b63a);
+  box-shadow: 0 0 5px rgba(255, 200, 90, 0.7);
+}
+
+.coins-menu {
+  margin: 14px 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.coins-menu b { color: #ffdf97; }
+
+/* zusaetzlicher, dezenter Button-Stil (Shop oeffnen) */
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  box-shadow: none;
+}
+
+/* ============================================================
+   Shop (Figuren-Auswahl)
+   ============================================================ */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 360px;
+  margin: 16px 0 20px;
+}
+@media (min-width: 520px) {
+  .shop-grid { grid-template-columns: repeat(3, 1fr); max-width: 520px; }
+}
+
+.char-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid transparent;
+}
+.char-card.selected { border-color: #9fd86a; background: rgba(159, 216, 106, 0.18); }
+
+.char-prev {
+  width: 72px;
+  height: 72px;
+}
+.char-name { font-size: 14px; font-weight: 700; }
+
+.char-btn {
+  pointer-events: auto;
+  margin-top: 2px;
+  padding: 7px 12px;
+  border: none;
+  border-radius: 999px;
+  font-family: "Baloo 2", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1b2d14;
+  background: linear-gradient(135deg, #ffe09a, #ffcf6e);
+  cursor: pointer;
+}
+.char-btn:disabled {
+  background: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: default;
+}
