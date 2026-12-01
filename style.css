@@ -1,0 +1,170 @@
+/* ============================================================
+   Ringflug - Stylesheet
+   Aussehen von Menue, HUD und Overlays. Das eigentliche Spiel
+   wird auf dem <canvas> gezeichnet (siehe game.js).
+   ============================================================ */
+
+/* ---- Farbwerte an einer zentralen Stelle ---- */
+:root {
+  --text: #f3ead0;          /* cremiges Licht fuer Overlay-Texte */
+  --gold: #ffd98a;          /* warmes Gold fuer Akzente */
+  --green: #9fd86a;         /* Mint/Gruen fuer Akzente */
+}
+
+/* ---- Grund-Reset ---- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;                 /* kein Scrollen, das Spiel fuellt den Schirm */
+  background: #0e2014;
+  color: var(--text);
+  font-family: "Nunito", system-ui, -apple-system, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;               /* verhindert Zoom/Scroll beim Wischen */
+}
+
+/* Die Zeichenflaeche liegt bildschirmfuellend im Hintergrund */
+#game {
+  position: fixed;
+  inset: 0;
+  display: block;
+  touch-action: none;
+}
+
+/* ============================================================
+   HUD (Anzeige waehrend des Spiels: Punkte, Leben, Zeit)
+   ============================================================ */
+#hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: none;                    /* wird per .active eingeblendet */
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 20px;
+  pointer-events: none;             /* HUD faengt keine Klicks ab */
+  color: #27306b;                   /* dunkles Blau, gut lesbar auf dem Himmel */
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.6);
+}
+#hud.active { display: flex; }
+
+.hud-block { font-size: 14px; font-weight: 700; opacity: 0.9; letter-spacing: 0.5px; }
+.hud-value { font-size: 26px; font-weight: 800; }
+#hud-right { text-align: right; }
+
+/* Combo-Anzeige, die kurz in der Mitte aufblitzt */
+#combo {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "Baloo 2", system-ui, sans-serif;
+  font-size: 52px;
+  font-weight: 800;
+  color: #ffe4a0;
+  opacity: 0;                       /* per JavaScript ein- und ausgeblendet */
+  pointer-events: none;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
+}
+
+/* ============================================================
+   Overlays (Startmenue und Game-Over-Bildschirm)
+   ============================================================ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 34%, rgba(46, 66, 40, 0.55), rgba(8, 20, 12, 0.93));
+  backdrop-filter: blur(2px);
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+
+/* Grosse Ueberschrift mit Farbverlauf */
+h1 {
+  font-family: "Baloo 2", system-ui, sans-serif;
+  font-size: clamp(38px, 10vw, 64px); /* skaliert mit der Bildschirmbreite */
+  letter-spacing: 1px;
+  margin-bottom: 6px;
+  background: linear-gradient(100deg, #ffe7a3, #bfe88a, #9fd86a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(255, 220, 140, 0.3));
+}
+h2 { font-family: "Baloo 2", system-ui, sans-serif; }
+
+.subtitle {
+  opacity: 0.88;
+  margin-bottom: 28px;
+  font-size: 15px;
+  max-width: 420px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+/* ---- Buttons ---- */
+.btn {
+  pointer-events: auto;
+  display: block;
+  width: 280px;
+  max-width: 80vw;
+  margin: 8px auto;
+  padding: 15px 20px;
+  border: none;
+  border-radius: 999px;             /* abgerundete Pillenform */
+  font-family: "Baloo 2", system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1b2d14;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: linear-gradient(135deg, #b6e487, #8fd06a); box-shadow: 0 8px 22px rgba(120, 190, 90, 0.4); }
+.btn-secondary { background: linear-gradient(135deg, #ffe09a, #ffcf6e); box-shadow: 0 8px 22px rgba(255, 200, 110, 0.4); }
+
+.mode-desc { font-size: 13px; opacity: 0.75; margin: -2px auto 14px; max-width: 300px; font-weight: 600; }
+
+/* Bestwerte im Startmenue */
+.best { margin-top: 20px; font-size: 14px; opacity: 0.9; line-height: 1.7; font-weight: 700; }
+.best b { color: #ffdf97; }
+
+.hint { margin-top: 26px; font-size: 12px; opacity: 0.6; max-width: 360px; line-height: 1.5; font-weight: 600; }
+
+/* ---- Ergebnis im Game-Over-Bildschirm ---- */
+.result-score {
+  font-family: "Baloo 2", system-ui, sans-serif;
+  font-size: clamp(46px, 12vw, 74px);
+  font-weight: 800;
+  color: #ffe4a0;
+  margin: 8px 0;
+}
+.result-label { font-size: 15px; opacity: 0.85; margin-bottom: 20px; font-weight: 600; }
+
+/* "Neuer Rekord" blinkt sanft */
+.new-record {
+  color: #bfe88a;
+  font-weight: 800;
+  margin-bottom: 14px;
+  font-family: "Baloo 2", sans-serif;
+  animation: pulse 1s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
